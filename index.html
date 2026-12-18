@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ripen: final presentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3f1ec;--card:#fbfaf7;--kraft:#e7ddcc;--ink:#524231;--mute:#6f6253;--line:#e2d8c6;--or:#e9552b;--ort:#c2441f;--dark:#2e2622;--ui:#1b1714}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--ui);overflow:hidden;font-family:Manrope,system-ui,sans-serif}
+button{font:inherit;font-size:14px;color:#efe7da;background:#2c2621;border:1px solid #4a3f37;border-radius:999px;padding:8px 14px;min-height:38px;cursor:pointer}
+button:hover{background:#3a322b}
+button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+button[aria-pressed=true]{background:#efe7da;color:#2e2622;border-color:#efe7da}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#main{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
+#app.notes #main{grid-template-columns:minmax(0,1fr) minmax(300px,30%)}
+#app.presenter #main{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr)}
+#view{position:relative;min-height:0;overflow:hidden;cursor:pointer}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:50% 50%;transform:translate(-50%,-50%) scale(.5)}
+.slide{position:absolute;inset:0;background:var(--paper);color:var(--ink);display:none;overflow:hidden}
+.slide.on{display:block}
+#side{display:none;background:#241f1b;color:#efe7da;border-left:1px solid #3a322b;overflow:auto;padding:22px 26px}
+#app.notes #side,#app.presenter #side{display:block}
+#side .k{font-size:12px;color:#a8998a;margin:0 0 6px}
+#side h2{font-weight:500;font-size:18px;margin:0 0 14px;line-height:1.3}
+#notes p{font-size:17px;line-height:1.6;margin:0 0 .9em;color:#efe7da}
+#app.presenter #notes p{font-size:19px}
+#next,#clock{display:none}
+#app.presenter #next,#app.presenter #clock{display:block}
+#next{margin-top:22px;padding-top:16px;border-top:1px solid #3a322b;font-size:14px;color:#a8998a}
+#next b{display:block;color:#efe7da;font-weight:500;font-size:16px;margin-top:4px}
+#clock{font-size:28px;font-weight:300;margin-bottom:16px;font-variant-numeric:tabular-nums}
+#bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#161210;border-top:1px solid #2c2621;flex-wrap:wrap}
+#bar .sp{flex:1}
+#count{color:#a8998a;font-size:14px;font-variant-numeric:tabular-nums;min-width:64px;text-align:center}
+#prog{position:absolute;left:0;right:0;bottom:0;height:3px}
+#prog i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.hint{color:#7d6f62;font-size:13px}
+#link{color:#e9a27f}
+#pop{position:fixed;right:16px;bottom:64px;z-index:20;max-width:380px;background:#241f1b;color:#efe7da;border:1px solid #3a322b;border-radius:14px;padding:18px 20px;font-size:15px;line-height:1.5;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#pop[hidden]{display:none}#pop p{margin:0 0 10px}#pop .mute2{color:#a8998a;font-size:13px}
+@media(max-width:700px){#app.notes #main,#app.presenter #main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,45%)}#side{border-left:0;border-top:1px solid #3a322b}.hint{display:none}}
+:fullscreen #bar{opacity:0;transition:opacity .3s}:fullscreen #bar:hover,:fullscreen #bar:focus-within{opacity:1}
+
+/* slide canvas 1920×1080 */
+.s{position:absolute;inset:0;padding:72px 96px}
+.lab{font-size:18px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:500}
+.pg{position:absolute;right:96px;top:72px;font-size:18px;color:var(--mute);font-weight:500}
+.h{font-weight:300;font-size:84px;line-height:1.08;letter-spacing:-.015em;margin:70px 0 0;color:var(--ink)}
+.h.sm{font-size:68px}
+p{margin:0}
+.body{font-size:28px;line-height:1.45;font-weight:400}
+.mute{color:var(--mute)}
+.cite{font-size:17px;color:var(--mute)}
+.or{color:var(--ort)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:44px}
+.big{font-size:68px;font-weight:300;line-height:1.05;margin-bottom:22px}
+.row{display:flex;gap:32px}
+.dot{width:22px;height:22px;border-radius:50%;flex:none}
+.list{list-style:none;margin:0;padding:0}
+.list li{font-size:28px;line-height:1.4;padding:16px 0}
+.media{position:absolute;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:22px}
+.media img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;border-radius:14px}
+.media video{width:100%;height:100%;object-fit:contain;display:block;border-radius:14px;background:transparent}
+.kraft{background:#e3dbcd}
+.dk{background:var(--dark);color:#efe7da}
+.dk .lab,.dk .pg{color:#bcae9c}
+.logo{display:block}
+table.t{border-collapse:collapse;width:100%;font-size:23px;line-height:1.3}
+.t th{font-weight:500;text-align:left;font-size:17px;color:var(--mute);padding:0 24px 14px 0;border-bottom:1px solid var(--line)}
+.t td{padding:15px 24px 15px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--mute)}
+.t td:first-child{width:70px}
+.t tr.hit td{color:var(--ink);background:#f7e6dc}
+.step{flex:1;display:flex;align-items:center;gap:16px}
+.step .card{flex:1;padding:30px}
+.step .card p:first-of-type{font-size:34px;margin:20px 0 14px}
+.arr{font-size:30px;color:#bcae9c}
+@media(prefers-reduced-motion:reduce){#prog i{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="main">
+    <div id="view">
+      <div id="stage">
+
+<section class="slide" data-title="Cover">
+  <div class="s">
+    <span class="pg"></span>
+    <svg class="logo" style="position:absolute;left:101px;top:230px" width="95" height="77" viewBox="0 0 52 42" aria-label="Ripen logo"><g fill="#b5804f"><rect width="52" height="6"/><rect y="18" width="52" height="6"/><rect y="36" width="52" height="6"/><rect y="9" width="6" height="6"/><rect x="46" y="9" width="6" height="6"/><rect y="27" width="6" height="6"/><rect x="46" y="27" width="6" height="6"/></g></svg>
+    <div style="position:absolute;left:96px;top:340px;font-size:200px;font-weight:400;line-height:1.1;letter-spacing:-.02em">Ripen</div>
+    <div style="position:absolute;left:106px;top:590px;font-size:44px;font-weight:300;color:var(--mute)">Save it now. It finds you later.</div>
+    <div style="position:absolute;left:104px;top:930px;font-size:20px;color:var(--mute)">Jenna Choi · BS Interaction Design, ArtCenter · Fall 2026</div>
+    <div class="media" style="left:860px;top:210px;width:980px;height:660px"><img src="assets/img/pantry.webp" alt="The Ripen Pantry window"></div>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="The problem">
+  <div class="s">
+    <div class="lab">The problem</div><span class="pg"></span>
+    <h1 class="h">We save a lot.<br>We almost never go back.</h1>
+    <div class="row" style="position:absolute;left:96px;right:96px;top:500px">
+      <div class="card" style="flex:1"><div class="big or">41 of 250</div><p class="body">saved items were ever used again. That's about 16%.</p><p class="cite" style="margin-top:20px">Bergman, Whittaker &amp; Schooler, 2020</p></div>
+      <div class="card" style="flex:1"><div class="big">Too much</div><p class="body">Collections keep growing until they're too big to manage, so people stop looking.</p><p class="cite" style="margin-top:20px">Herring et al., 2009 · via Koch et al., 2018</p></div>
+      <div class="card" style="flex:1"><div class="big">9 min 33 s</div><p class="body">to get back to work after an email alert. Pinging people isn't the fix.</p><p class="cite" style="margin-top:20px">Iqbal &amp; Horvitz, 2007</p></div>
+    </div>
+    <p style="position:absolute;left:96px;top:930px;font-size:32px;font-weight:300;color:var(--mute)">Saving is easy. Getting the right thing back at the right moment isn't.</p>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="Research: the gap">
+  <div class="s">
+    <div class="lab">Research · Phase 1–2 synthesis</div><span class="pg"></span>
+    <h1 class="h">Today's OS supports making.<br>It barely supports remembering.</h1>
+    <div class="row" style="position:absolute;left:96px;right:96px;top:500px">
+      <div class="card" style="flex:1"><div class="big">~1,200</div><p class="body">app switches a day, and about 4 hours a week spent reorienting.</p><p class="cite" style="margin-top:20px">HBR, 2022 · Fortune 500 workers, not designers</p></div>
+      <div class="card" style="flex:1"><div class="big">83%</div><p class="body">of creative pros search for lost assets every week.</p><p class="cite" style="margin-top:20px">Santa Cruz Software survey, n&gt;500 · vendor data</p></div>
+      <div class="card" style="flex:1"><div class="big">47 s</div><p class="body">average attention on one screen before switching.</p><p class="cite" style="margin-top:20px">Gloria Mark</p></div>
+    </div>
+    <p style="position:absolute;left:96px;top:930px;font-size:32px;font-weight:300;color:var(--mute)">Five disciplines, one arc: diverge → converge → review → produce → deliver and archive.</p>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="Research: OS assumptions">
+  <div class="s">
+    <div class="lab">Research · Underlying problems</div><span class="pg"></span>
+    <h1 class="h sm">The OS assumes the user is the memory.</h1>
+    <div style="position:absolute;left:96px;right:96px;top:300px">
+      <table class="t">
+        <thead><tr><th>#</th><th>What designers do</th><th>Underlying problem</th><th>OS-level opportunity</th></tr></thead>
+        <tbody>
+          <tr><td>U3</td><td>"v2", "final_FINAL"</td><td>Documents hold one state; alternatives are copies</td><td>Native branching</td></tr>
+          <tr class="hit"><td>U4</td><td>Reopen 8 windows to remember where you were</td><td>The working set can't be saved as an object</td><td>Resumable working sets</td></tr>
+          <tr class="hit"><td>U5</td><td>Feedback in email, research in Notion</td><td>Rationale is stored apart from the work</td><td>Rationale pinned to the object and moment</td></tr>
+          <tr class="hit"><td>U7</td><td>"How did we get here?"</td><td>The OS records modified date, not process</td><td>A process timeline</td></tr>
+          <tr><td>U8</td><td>Broken links, missing fonts</td><td>Dependencies are invisible</td><td>A visible relationship graph</td></tr>
+          <tr class="hit"><td>U9</td><td>AI in a separate chat</td><td>AI sits outside the project</td><td>Scoped AI, labeled as its own work</td></tr>
+        </tbody>
+      </table>
+      <div class="row" style="margin-top:48px">
+        <div style="flex:1"><p style="font-size:26px;font-weight:500;margin-bottom:8px">Friction worth keeping</p><p class="body mute" style="font-size:23px">Remove transport friction (exporting, relinking). Keep judgment friction (curating, committing).</p></div>
+        <div style="flex:1"><p style="font-size:26px;font-weight:500;margin-bottom:8px">Scoped, not ambient</p><p class="body mute" style="font-size:23px">Microsoft Recall had to go opt-in. Creative memory must be what you chose to save.</p></div>
+      </div>
+    </div>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="The idea">
+  <div class="s">
+    <div class="lab">The idea</div><span class="pg"></span>
+    <h1 class="h">Rest first.<br>Then the right thing finds you.</h1>
+    <div class="row" style="position:absolute;left:96px;right:96px;top:500px;gap:16px;align-items:center">
+      <div class="card" style="flex:1;padding:30px"><div class="dot" style="background:#a8978a"></div><p style="font-size:34px;margin:20px 0 14px">Toss</p><p class="mute" style="font-size:22px;line-height:1.4">Drop it in. No folder, no name.</p></div>
+      <span class="arr">→</span>
+      <div class="card" style="flex:1;padding:30px"><div class="dot" style="background:#c96a4a"></div><p style="font-size:34px;margin:20px 0 14px">Ripen</p><p class="mute" style="font-size:22px;line-height:1.4">It rests. Ideas incubate.</p></div>
+      <span class="arr">→</span>
+      <div class="card" style="flex:1;padding:30px"><div class="dot" style="background:var(--or)"></div><p style="font-size:34px;margin:20px 0 14px">Knock</p><p class="mute" style="font-size:22px;line-height:1.4">It comes back at a good moment.</p></div>
+      <span class="arr">→</span>
+      <div class="card" style="flex:1;padding:30px"><div class="dot" style="background:var(--or)"></div><p style="font-size:34px;margin:20px 0 14px">Use / Not now</p><p class="mute" style="font-size:22px;line-height:1.4">Drag it in, or flick it away.</p></div>
+      <span class="arr">→</span>
+      <div class="card" style="flex:1;padding:30px"><div class="dot" style="background:#cdbb9c"></div><p style="font-size:34px;margin:20px 0 14px">Wilt</p><p class="mute" style="font-size:22px;line-height:1.4">Never used in 6 months? It fades.</p></div>
+    </div>
+    <div class="row" style="position:absolute;left:96px;width:1480px;top:820px;gap:80px">
+      <div style="flex:1"><p style="font-size:30px;font-weight:500;margin-bottom:10px">Rest first</p><p class="body mute" style="font-size:24px">Stepping away from a problem helps people solve it. (Sio &amp; Ormerod, 2009)</p></div>
+      <div style="flex:1"><p style="font-size:30px;font-weight:500;margin-bottom:10px">Silence by default</p><p class="body mute" style="font-size:24px">No notifications. It waits for a moment that fits your work. (Jones, Bruce &amp; Dumais, 2001)</p></div>
+    </div>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="How it works: Toss">
+  <div class="s">
+    <div class="lab">How it works · 1 Toss</div><span class="pg"></span>
+    <h1 class="h" style="font-size:96px;margin-top:128px">Drop it.<br>No folder, no name.</h1>
+    <ul class="list" style="position:absolute;left:96px;top:520px;width:720px">
+      <li>Drag anything toward the notch, the menu bar or the drop shelf.</li>
+      <li>Ripen notes where it came from, like Pinterest, Are.na or a photo.</li>
+      <li>It also notes the project you're in, read from the front window.</li>
+      <li>That's it. You go back to work.</li>
+    </ul>
+    <div class="media kraft" style="left:900px;top:200px;width:924px;height:760px;padding:40px"><video src="assets/video/island.mp4" poster="assets/img/island_final.webp" muted loop playsinline preload="auto"></video></div>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="How it works: Ripen">
+  <div class="s">
+    <div class="lab">How it works · 2 Ripen</div><span class="pg"></span>
+    <h1 class="h">It gets ready while you forget.</h1>
+    <div class="row" style="position:absolute;left:96px;right:96px;top:300px;gap:40px">
+      <div style="flex:1;display:flex;gap:18px"><div class="dot" style="background:#a8978a;margin-top:10px"></div><div><p style="font-size:30px;font-weight:500">Unripe · under 2 weeks</p><p class="body mute" style="font-size:24px">Never comes back yet. Too fresh to help.</p></div></div>
+      <div style="flex:1;display:flex;gap:18px"><div class="dot" style="background:var(--or);margin-top:10px"></div><div><p style="font-size:30px;font-weight:500">Ripe · 2+ weeks, 3+ links</p><p class="body mute" style="font-size:24px">Old enough to feel new, linked enough to be useful.</p></div></div>
+      <div style="flex:1;display:flex;gap:18px"><div class="dot" style="background:#cdbb9c;margin-top:10px"></div><div><p style="font-size:30px;font-weight:500">Wilted · 6 months unused</p><p class="body mute" style="font-size:24px">It fades out so the pantry stays small.</p></div></div>
+    </div>
+    <div class="media" style="left:96px;right:96px;top:470px;height:480px"><img src="assets/img/states.webp" alt="One image in four states: just tossed, ripening, ripe, wilted"></div>
+    <p style="position:absolute;left:96px;top:975px;font-size:24px;color:var(--mute)">Hazy and faint when tossed → comes into focus → a thin orange line when ripe → drained and dissolving when wilted. Colors stay true.</p>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="How it works: Knock">
+  <div class="s">
+    <div class="lab">How it works · 3 Knock</div><span class="pg"></span>
+    <h1 class="h" style="font-size:96px;margin-top:128px">It knocks when<br>it can help.</h1>
+    <div style="position:absolute;left:96px;top:520px;width:760px">
+      <p style="font-size:30px;font-weight:500" class="or">Knocks when</p><p class="body" style="margin-bottom:30px">You start a new brief, you're exploring early, it matches what's on screen, or you're stuck.</p>
+      <p style="font-size:30px;font-weight:500">Stays quiet when</p><p class="body" style="margin-bottom:30px">You're in production, working fast, or sharing your screen.</p>
+      <p style="font-size:30px;font-weight:500">Limits</p><p class="body">At most 3 knocks a day, with 1–3 things each.</p>
+    </div>
+    <div class="media kraft" style="left:1000px;top:170px;width:824px;height:820px;padding:40px"><video src="assets/video/knock.mp4" poster="assets/img/knock_final.webp" muted loop playsinline preload="auto"></video></div>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="How it works: Family">
+  <div class="s">
+    <div class="lab">How it works · 4 Family</div><span class="pg"></span>
+    <h1 class="h" style="margin-top:128px">It comes back<br>with its family.</h1>
+    <ul class="list" style="position:absolute;left:96px;top:520px;width:600px">
+      <li>Things you saved around the same time, from the same place, ripen together.</li>
+      <li>The first one always comes. You pick which others come along.</li>
+      <li>Like a shelf in the pantry, not a search result.</li>
+    </ul>
+    <div class="media" style="left:760px;top:200px;width:1064px;height:780px"><video src="assets/video/family.mp4" poster="assets/img/family.webp" muted loop playsinline preload="auto"></video></div>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="The prototype">
+  <div class="s">
+    <div class="lab">The prototype</div><span class="pg"></span>
+    <h1 class="h" style="margin-top:128px">A working Mac app,<br>built in Swift.</h1>
+    <div style="position:absolute;left:96px;top:500px;width:900px">
+      <p style="font-size:28px;font-weight:500">Menu bar</p><p class="mute" style="font-size:23px;margin-bottom:20px">Counts, what's ripe for your current project, Toss and Knock.</p>
+      <p style="font-size:28px;font-weight:500">Notch + drop shelf</p><p class="mute" style="font-size:23px;margin-bottom:20px">Drag a file and the drop zone opens to catch it.</p>
+      <p style="font-size:28px;font-weight:500">Pantry window</p><p class="mute" style="font-size:23px;margin-bottom:20px">Sidebar, list and shelf views, color filters and search.</p>
+      <p style="font-size:28px;font-weight:500">Knock + Family</p><p class="mute" style="font-size:23px;margin-bottom:20px">Ripe things arrive at the screen edge with their family.</p>
+      <p style="font-size:28px;font-weight:500">Project sensing</p><p class="mute" style="font-size:23px">Reads the front window title to know what you're working on.</p>
+    </div>
+    <div class="media" style="left:1180px;top:150px;width:600px;height:840px"><video src="assets/video/menubar.mp4" poster="assets/img/menubar.webp" muted loop playsinline preload="auto"></video></div>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="Prototype: Pantry">
+  <div class="s">
+    <div class="lab">The prototype · Pantry</div><span class="pg"></span>
+    <h1 class="h sm" style="margin-top:40px">The real app: the pantry.</h1>
+    <div class="media" style="left:96px;right:96px;top:250px;height:740px"><video src="assets/video/pantry.mp4" poster="assets/img/pantry.webp" muted loop playsinline preload="auto"></video></div>
+    <p style="position:absolute;left:96px;top:1005px;font-size:24px;color:var(--mute)">Glass cards, ripe on top, still ripening fades below.</p>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="Prototype: Toss from the notch">
+  <div class="s">
+    <div class="lab">The prototype · Toss from the notch</div><span class="pg"></span>
+    <h1 class="h sm" style="margin-top:40px">Drag an image toward the notch.<br>The island opens to catch it.</h1>
+    <div class="media" style="left:96px;right:96px;top:360px;height:300px"><img src="assets/img/island_strip.webp" alt="Four steps of the notch island" style="border-radius:22px"></div>
+    <div class="row" style="position:absolute;left:96px;right:96px;top:690px;gap:0;font-size:26px">
+      <p style="flex:1;padding-left:32px">1 Drag starts: the pill wakes up</p><p style="flex:1;padding-left:32px">2 Bring it close: it opens</p><p style="flex:1;padding-left:32px">3 Over the card: solid orange</p><p style="flex:1;padding-left:32px">4 Let go: it settles, +1</p>
+    </div>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="Prototype: Knock">
+  <div class="s">
+    <div class="lab">The prototype · Knock</div><span class="pg"></span>
+    <h1 class="h sm" style="margin-top:40px">It knocks from the edge of the screen,<br>coming into focus as it arrives.</h1>
+    <div class="row" style="position:absolute;left:96px;right:96px;top:350px;gap:18px">
+      <figure style="margin:0;flex:1"><img src="assets/img/knock_1.webp" style="width:100%;display:block;border-radius:22px" alt=""><figcaption style="font-size:26px;margin-top:24px">1 Arrives, out of focus</figcaption></figure>
+      <figure style="margin:0;flex:1"><img src="assets/img/knock_2.webp" style="width:100%;display:block;border-radius:22px" alt=""><figcaption style="font-size:26px;margin-top:24px">2 Peeks in</figcaption></figure>
+      <figure style="margin:0;flex:1"><img src="assets/img/knock_3.webp" style="width:100%;display:block;border-radius:22px" alt=""><figcaption style="font-size:26px;margin-top:24px">3 Knock, knock</figcaption></figure>
+      <figure style="margin:0;flex:1"><img src="assets/img/knock_4.webp" style="width:100%;display:block;border-radius:22px" alt=""><figcaption style="font-size:26px;margin-top:24px">4 Slides closer</figcaption></figure>
+      <figure style="margin:0;flex:1"><img src="assets/img/knock_5.webp" style="width:100%;display:block;border-radius:22px" alt=""><figcaption style="font-size:26px;margin-top:24px">5 Open: drag in, or flick away</figcaption></figure>
+    </div>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="Prototype: The fog">
+  <div class="s">
+    <div class="lab">The prototype · The fog</div><span class="pg"></span>
+    <h1 class="h sm" style="margin-top:40px">Wilted things sink into a fog.<br>Remember a word to bring one back.</h1>
+    <div class="media" style="left:96px;right:96px;top:340px;height:600px"><video src="assets/video/fog.mp4" poster="assets/img/fog_rest.webp" muted loop playsinline preload="auto"></video></div>
+    <p style="position:absolute;left:96px;top:975px;font-size:24px;color:var(--mute)">At rest: drained, blurred, drifting. Type "Photo": it rises, sharpens and lines up.</p>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="How I'll test it">
+  <div class="s">
+    <div class="lab">How I'll test it</div><span class="pg"></span>
+    <h1 class="h">Two small studies<br>before building more.</h1>
+    <div class="row" style="position:absolute;left:96px;right:96px;top:480px">
+      <div class="card" style="flex:1"><p class="or" style="font-size:20px;font-weight:500">Stage 1 · Pantry audit</p><p style="font-size:46px;font-weight:300;margin:16px 0 22px">Do old saves still matter?</p><p class="body mute" style="font-size:25px">Designers pull 20 saves that are 6+ months old. Can they recall them, or only recognize them when shown? If seeing them sparks ideas, "rest first" holds.</p></div>
+      <div class="card" style="flex:1"><p class="or" style="font-size:20px;font-weight:500">Stage 2 · Wizard of Oz</p><p style="font-size:46px;font-weight:300;margin:16px 0 22px">Push or pull?</p><p class="body mute" style="font-size:25px">During a real brief, I play Ripen and send knocks by hand. Compare it with people searching the pantry themselves. Which gets used, and which feels like an interruption?</p></div>
+    </div>
+    <p style="position:absolute;left:96px;top:910px;font-size:32px;font-weight:300;color:var(--mute)"><b style="font-weight:500;color:var(--ink)">Go:</b> knocks get used and don't break focus. &nbsp; <b style="font-weight:500;color:var(--ink)">Change:</b> if "not now" wins, fix the timing first.</p>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide dk" data-title="Ripen OS: the proposal">
+  <div class="s">
+    <div class="lab">Ripen OS · The proposal</div><span class="pg"></span>
+    <h1 class="h" style="color:#efe7da">What if the whole OS<br>worked this way?</h1>
+    <div style="position:absolute;left:96px;top:480px;width:780px;display:grid;grid-template-columns:360px 1fr;font-size:40px">
+      <p style="font-size:20px;color:#bcae9c;padding-bottom:14px;border-bottom:1px solid #4a3e35">Today</p><p style="font-size:20px;color:var(--or);padding-bottom:14px;border-bottom:1px solid #4a3e35">Ripen OS</p>
+      <p style="padding:18px 0;border-bottom:1px solid #4a3e35;color:#9c8f80;text-decoration:line-through;text-decoration-thickness:2px">Save dialog</p><p style="padding:18px 0;border-bottom:1px solid #4a3e35">Toss</p>
+      <p style="padding:18px 0;border-bottom:1px solid #4a3e35;color:#9c8f80;text-decoration:line-through;text-decoration-thickness:2px">Folders</p><p style="padding:18px 0;border-bottom:1px solid #4a3e35">Pantry</p>
+      <p style="padding:18px 0;border-bottom:1px solid #4a3e35;color:#9c8f80;text-decoration:line-through;text-decoration-thickness:2px">Search</p><p style="padding:18px 0;border-bottom:1px solid #4a3e35">Knock</p>
+      <p style="padding:18px 0;color:#9c8f80;text-decoration:line-through;text-decoration-thickness:2px">Notifications</p><p style="padding:18px 0">Silence by default</p>
+    </div>
+    <div style="position:absolute;left:1116px;top:480px;width:710px;background:#3a302a;border:1px solid #4a3e35;border-radius:22px;padding:44px">
+      <p style="font-size:20px;color:#bcae9c;margin-bottom:22px">What the OS version adds</p>
+      <p style="font-size:29px;margin-bottom:22px">· Screenshots and downloads toss themselves</p>
+      <p style="font-size:29px;margin-bottom:22px">· Always on, not an app you open</p>
+      <p style="font-size:29px;margin-bottom:22px">· Knows the context of any app, not just Figma</p>
+      <p style="font-size:29px">· The pantry shows up in Finder and every Open dialog</p>
+    </div>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="Sources">
+  <div class="s">
+    <div class="lab">Sources</div><span class="pg"></span>
+    <div class="row" style="position:absolute;left:96px;right:96px;top:150px;gap:80px;font-size:20px;line-height:1.45">
+      <div style="flex:1">
+        <p style="font-size:26px;font-weight:500;margin-bottom:18px">Behind Ripen's rules</p>
+        <p style="margin-bottom:12px">Bergman, Whittaker &amp; Schooler (2020): re-finding 250 self-bookmarked sites</p>
+        <p style="margin-bottom:12px">Herring, Chang, Krantzler &amp; Bailey (2009). Getting inspired! How examples are used in creative design practice. CHI</p>
+        <p style="margin-bottom:12px">Koch et al. (2018): designers' inspiration collections</p>
+        <p style="margin-bottom:12px">Jones, Bruce &amp; Dumais (2001). Keeping found things found on the web. CIKM</p>
+        <p style="margin-bottom:12px">Iqbal &amp; Horvitz (2007). Disruption and recovery of computing tasks. CHI</p>
+        <p style="margin-bottom:12px">Sio &amp; Ormerod (2009). Does incubation enhance problem solving? Psychological Bulletin</p>
+        <p style="margin-bottom:12px">Kulkarni, Dow &amp; Klemmer. Early and repeated exposure to examples improves creative work</p>
+        <p style="margin-bottom:12px">Jansson &amp; Smith (1991). Design fixation. Design Studies</p>
+        <p style="margin-bottom:12px">Rhodes &amp; Starner. The Remembrance Agent, MIT Media Lab</p>
+        <p>Apple Human Interface Guidelines</p>
+      </div>
+      <div style="flex:1">
+        <p style="font-size:26px;font-weight:500;margin-bottom:18px">Phase 1–2 research synthesis</p>
+        <p style="margin-bottom:12px">UX Tools Design Tools Survey (2024), n≈2,200</p>
+        <p style="margin-bottom:12px">HBR (2022). How much time and energy do we waste toggling between applications?</p>
+        <p style="margin-bottom:12px">Gloria Mark. Attention span research</p>
+        <p style="margin-bottom:12px">Santa Cruz Software lost-assets survey, via CreativePro</p>
+        <p style="margin-bottom:12px">Adobe (2026). How AI is redistributing creative work</p>
+        <p style="margin-bottom:12px">Terry &amp; Mynatt (2002). Recognizing creative needs in UI design</p>
+        <p style="margin-bottom:12px">Dow et al. (2010). Parallel prototyping leads to better design results</p>
+        <p style="margin-bottom:12px">Hartmann et al. (2008). Juxtapose · Grossman et al. (2010). Chronicle</p>
+        <p style="margin-bottom:12px">Lifestreams (Freeman &amp; Gelernter) · Mercury OS (Jason Yuan)</p>
+        <p>Battle Axe Overlord · OpenUSD · Microsoft Recall opt-in reversal</p>
+      </div>
+    </div>
+  </div>
+  <template class="nt"></template>
+</section>
+
+<section class="slide" data-title="Closing">
+  <div class="s" style="text-align:center">
+    <div class="lab" style="text-align:left">Ripen OS</div><span class="pg"></span>
+    <svg class="logo" style="margin:150px auto 0" width="156" height="126" viewBox="0 0 52 42" aria-hidden="true"><g fill="#b5804f"><rect width="52" height="6"/><rect y="18" width="52" height="6"/><rect y="36" width="52" height="6"/><rect y="9" width="6" height="6"/><rect x="46" y="9" width="6" height="6"/><rect y="27" width="6" height="6"/><rect x="46" y="27" width="6" height="6"/></g></svg>
+    <p style="font-size:96px;font-weight:300;line-height:1.1;margin-top:70px">Save it now.<br>It finds you later.</p>
+    <p style="font-size:26px;color:var(--mute);margin-top:110px">Thank you · Jenna Choi</p>
+  </div>
+  <template class="nt"></template>
+</section>
+
+      </div>
+      <div id="prog"><i></i></div>
+    </div>
+    <aside id="side" aria-label="Speaker notes" hidden>
+      <div id="clock">00:00</div>
+      <p class="k">Speaker notes · <span id="nk"></span></p>
+      <h2 id="nt"></h2>
+      <div id="notes"></div>
+      <div id="next"></div>
+    </aside>
+  </div>
+  <div id="bar">
+    <button id="prev" type="button" aria-label="Previous slide">←</button>
+    <span id="count" aria-live="polite">1 / 18</span>
+    <button id="nextb" type="button" aria-label="Next slide">→</button>
+    <span class="hint">← → or click to move · F full screen</span>
+    <span class="sp"></span>
+    <button id="bnotes" type="button" aria-pressed="false" hidden>Notes</button>
+    <button id="bpres" type="button" aria-pressed="false" hidden>Presenter view</button>
+    <span id="link" class="hint" aria-live="polite"></span>
+    <button id="baud" type="button" hidden>Second window</button>
+    <button id="bfull" type="button">Full screen</button>
+  </div>
+  <div id="pop" role="dialog" aria-label="Second window" hidden>
+    <p><b>Show the slides on a second screen</b></p>
+    <p>Open this same presentation link in a second browser window and drag it to the projector or shared screen. Press F there for full screen.</p>
+    <p>Keep this window in presenter view (P). The two windows stay in step: move a slide in either one and the other follows.</p>
+    <p class="mute2">Both windows need to be in the same browser on this computer.</p>
+    <button id="popx" type="button">Got it</button>
+  </div>
+</div>
+
+<script>
+{
+  const app = document.getElementById('app'), view = document.getElementById('view'), stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')], N = slides.length;
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  slides.forEach((s, i) => { const pg = s.querySelector('.pg'); if (pg) pg.textContent = (i + 1) + ' / ' + N; });
+  let cur = 0, t0 = null, moved = false;
+  // Sync between windows of this deck (presenter window <-> audience window)
+  const me = Math.random().toString(36).slice(2), peers = new Map();
+  let chan = null;
+  try { chan = new BroadcastChannel('ripen-deck'); } catch (e) {}
+  const send = msg => {
+    msg.from = me; msg.ts = Date.now();
+    try { chan && chan.postMessage(msg); } catch (e) {}
+    try { localStorage.setItem('ripen-deck-sync', JSON.stringify(msg)); } catch (e) {}
+  };
+  const showLink = () => {
+    const now = Date.now();
+    for (const [k, v] of peers) if (now - v > 7000) peers.delete(k);
+    const el = document.getElementById('link');
+    if (el) el.textContent = peers.size ? 'Linked to ' + peers.size + (peers.size > 1 ? ' other windows' : ' other window') : '';
+  };
+  const seen = new Set();
+  const recv = msg => {
+    if (!msg || msg.from === me) return;
+    const key = msg.from + ':' + msg.ts + ':' + msg.t;
+    if (seen.has(key)) return; seen.add(key); if (seen.size > 200) seen.clear();
+    const had = peers.size; peers.set(msg.from, Date.now());
+    if (msg.t === 'bye') { peers.delete(msg.from); showLink(); return; }
+    if (msg.t === 'go' && msg.n !== cur) go(msg.n, true);
+    else if (msg.t === 'hello') send({ t: 'here', n: cur });
+    else if (msg.t === 'here' && !moved && msg.n !== cur) go(msg.n, true);
+    if (peers.size !== had) showLink();
+  };
+  if (chan) chan.onmessage = e => recv(e.data);
+  addEventListener('storage', e => { if (e.key === 'ripen-deck-sync' && e.newValue) { try { recv(JSON.parse(e.newValue)); } catch (x) {} } });
+  setInterval(() => { send({ t: 'ping' }); showLink(); }, 3000);
+  addEventListener('pagehide', () => send({ t: 'bye' }));
+
+  const fit = () => {
+    const k = Math.min(view.clientWidth / 1920, view.clientHeight / 1080);
+    stage.style.transform = `translate(-50%,-50%) scale(${k})`;
+  };
+  const go = (n, quiet) => {
+    cur = Math.max(0, Math.min(N - 1, n));
+    moved = true;
+    slides.forEach((s, i) => {
+      s.classList.toggle('on', i === cur);
+      for (const v of s.querySelectorAll('video')) {
+        if (reduce) { v.controls = true; v.pause(); }
+        else if (i === cur) { v.currentTime = 0; v.play().catch(() => { v.controls = true; }); }
+        else v.pause();
+      }
+    });
+    const s = slides[cur];
+    $('count').textContent = (cur + 1) + ' / ' + N;
+    $('prog').firstElementChild.style.width = ((cur + 1) / N * 100) + '%';
+    $('nk').textContent = (cur + 1) + ' / ' + N;
+    $('nt').textContent = s.dataset.title;
+    $('notes').replaceChildren(s.querySelector('template.nt').content.cloneNode(true));
+    $('side').scrollTop = 0;
+    $('next').textContent = cur < N - 1 ? 'Next' : 'Last slide';
+    if (cur < N - 1) { const b = document.createElement('b'); b.textContent = slides[cur + 1].dataset.title; $('next').append(b); }
+    try { if (location.hash !== '#slide-' + (cur + 1)) history.replaceState(null, '', '#slide-' + (cur + 1)); } catch (e) {}
+    if (!quiet) send({ t: 'go', n: cur });
+  };
+  const mode = (cls, on) => {
+    app.classList.toggle(cls, on);
+    if (on) app.classList.remove(cls === 'notes' ? 'presenter' : 'notes');
+    $('bnotes').setAttribute('aria-pressed', app.classList.contains('notes'));
+    $('bpres').setAttribute('aria-pressed', app.classList.contains('presenter'));
+    if (app.classList.contains('presenter') && !t0) t0 = Date.now();
+    requestAnimationFrame(fit);
+  };
+  const full = () => {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else document.documentElement.requestFullscreen().catch(() => {});
+    } catch (e) {}
+  };
+
+  $('prev').addEventListener('click', () => go(cur - 1));
+  $('nextb').addEventListener('click', () => go(cur + 1));
+  $('bnotes').addEventListener('click', () => mode('notes', !app.classList.contains('notes')));
+  $('bpres').addEventListener('click', () => mode('presenter', !app.classList.contains('presenter')));
+  $('bfull').addEventListener('click', full);
+  const pop = $('pop');
+  $('baud').addEventListener('click', () => {
+    let w = null;
+    try { w = window.open(location.href.split('#')[0] + '#slide-' + (cur + 1), 'ripen-audience'); } catch (e) {}
+    if (!app.classList.contains('presenter')) mode('presenter', true);
+    if (!w) pop.hidden = false;
+  });
+  $('popx').addEventListener('click', () => { pop.hidden = true; });
+  view.addEventListener('click', e => {
+    if (e.target.closest('video[controls]')) return;
+    const r = view.getBoundingClientRect();
+    go(e.clientX - r.left < r.width * .3 ? cur - 1 : cur + 1);
+  });
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest && e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+    const k = e.key;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(k)) { e.preventDefault(); go(cur + 1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(k)) { e.preventDefault(); go(cur - 1); }
+    else if (k === 'Home') go(0);
+    else if (k === 'End') go(N - 1);
+    else if (k === 'f' || k === 'F') full();
+    else if (k === 'Escape') pop.hidden = true;
+  });
+  let sx = null;
+  view.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  view.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1)); sx = null; });
+  const ro = new ResizeObserver(fit); ro.observe(view);
+  addEventListener('hashchange', () => { const m = location.hash.match(/^#slide-(\d+)$/); if (m && +m[1] - 1 !== cur) go(+m[1] - 1); });
+  setInterval(() => { if (!t0) return; const s = Math.floor((Date.now() - t0) / 1000); $('clock').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000);
+  const m = location.hash.match(/^#slide-(\d+)$/);
+  go(m ? +m[1] - 1 : 0, true);
+  moved = !!m;
+  send({ t: 'hello' });
+  fit();
+}
+</script>
+</body>
+</html>
